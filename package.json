@@ -13,7 +13,8 @@
     "seed:types": "tsx scripts/seed-types.ts",
     "scrape:pokemon": "tsx scripts/scrape-pokemon.ts",
     "scrape:items": "tsx scripts/scrape-items.ts",
-    "scrape:yakkun": "tsx scripts/scrape-yakkun.ts"
+    "scrape:yakkun": "tsx scripts/scrape-yakkun.ts",
+    "scrape:champions": "tsx scripts/scrape-champions-list.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.2",
