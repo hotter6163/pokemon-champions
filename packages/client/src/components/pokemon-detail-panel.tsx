@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { TypeBadge } from "./type-badge";
 import { MoveSelector } from "./move-selector";
+import { ItemSelector } from "./item-selector";
 import {
   STAT_LABELS,
   CATEGORY_ICONS,
@@ -156,15 +157,10 @@ export function PokemonDetailPanel({
   );
 
   const handleItemChange = useCallback(
-    (itemId: string) => {
-      if (itemId === "") {
-        onUpdate({ ...slot, item: null });
-      } else {
-        const found = items.find((i) => i.id === parseInt(itemId, 10));
-        onUpdate({ ...slot, item: found ?? null });
-      }
+    (item: Item | null) => {
+      onUpdate({ ...slot, item });
     },
-    [slot, items, onUpdate]
+    [slot, onUpdate]
   );
 
   const handleNatureChange = useCallback(
@@ -240,17 +236,6 @@ export function PokemonDetailPanel({
     [slot, totalEvs, onUpdate]
   );
 
-  // Group items by category
-  function groupedItems(): Record<string, Item[]> {
-    const groups: Record<string, Item[]> = {};
-    for (const item of items) {
-      const cat = item.category;
-      if (!groups[cat]) groups[cat] = [];
-      groups[cat].push(item);
-    }
-    return groups;
-  }
-
   if (!pokemonId) return null;
 
   // Available abilities
@@ -259,7 +244,6 @@ export function PokemonDetailPanel({
   if (detail?.ability2) abilities.push({ name: detail.ability2, isHidden: false });
   if (detail?.hiddenAbility) abilities.push({ name: detail.hiddenAbility, isHidden: true });
 
-  const itemGroups = groupedItems();
   const megaForms = detail?.megaForms ?? [];
   const hasMega = megaForms.length > 0;
   const hasPalafinForms = detail ? isPalafin(detail) : false;
@@ -694,22 +678,12 @@ export function PokemonDetailPanel({
                 {/* Item selector */}
                 <div className="bg-slate-900 rounded-lg p-4">
                   <h4 className="text-sm font-bold text-slate-300 mb-3">持ち物</h4>
-                  <select
-                    value={slot.item?.id?.toString() ?? ""}
-                    onChange={(e) => handleItemChange(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-600 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">-- 選択してください --</option>
-                    {Object.entries(itemGroups).map(([category, categoryItems]) => (
-                      <optgroup key={category} label={category}>
-                        {categoryItems.map((item) => (
-                          <option key={item.id} value={item.id.toString()}>
-                            {item.nameJa ?? item.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
+                  <ItemSelector
+                    items={items}
+                    selectedItem={slot.item}
+                    pokemonName={detail.name}
+                    onSelect={handleItemChange}
+                  />
                   {slot.item?.effect && (
                     <p className="mt-2 text-xs text-slate-400">{slot.item.effect}</p>
                   )}

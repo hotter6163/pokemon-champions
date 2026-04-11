@@ -42,6 +42,7 @@ export interface Item {
   nameJa: string | null;
   category: string;
   effect: string | null;
+  targetPokemonName: string | null;
 }
 
 export interface EffortValues {
