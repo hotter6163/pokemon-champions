@@ -73,16 +73,22 @@ export const moves = pgTable(
   (table) => [uniqueIndex("moves_name_idx").on(table.name)]
 );
 
-export const pokemonMoves = pgTable("pokemon_moves", {
-  id: serial("id").primaryKey(),
-  pokemonId: integer("pokemon_id")
-    .notNull()
-    .references(() => pokemon.id),
-  moveId: integer("move_id")
-    .notNull()
-    .references(() => moves.id),
-  learnMethod: varchar("learn_method", { length: 32 }),
-});
+export const pokemonMoves = pgTable(
+  "pokemon_moves",
+  {
+    id: serial("id").primaryKey(),
+    pokemonId: integer("pokemon_id")
+      .notNull()
+      .references(() => pokemon.id),
+    moveId: integer("move_id")
+      .notNull()
+      .references(() => moves.id),
+    learnMethod: varchar("learn_method", { length: 32 }),
+  },
+  (table) => [
+    uniqueIndex("pokemon_moves_unique_idx").on(table.pokemonId, table.moveId),
+  ]
+);
 
 export const items = pgTable(
   "items",
