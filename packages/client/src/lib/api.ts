@@ -34,6 +34,8 @@ export interface Party {
   name: string;
   createdAt: string;
   updatedAt: string;
+  latestVersion: number;
+  snapshot: TeamSlotData[];
 }
 
 export interface DamageInput {

@@ -7,10 +7,28 @@ export const partyRoutes = new Hono();
 
 // GET / - List all parties ordered by updatedAt desc
 partyRoutes.get("/", async (c) => {
-  const results = await db
+  const allParties = await db
     .select()
     .from(parties)
     .orderBy(desc(parties.updatedAt));
+
+  // For each party, fetch the latest version to get snapshot
+  const results = await Promise.all(
+    allParties.map(async (party) => {
+      const [latestVersion] = await db
+        .select()
+        .from(partyVersions)
+        .where(eq(partyVersions.partyId, party.id))
+        .orderBy(desc(partyVersions.versionNumber))
+        .limit(1);
+
+      return {
+        ...party,
+        latestVersion: latestVersion?.versionNumber ?? 0,
+        snapshot: latestVersion?.snapshot ?? [],
+      };
+    })
+  );
 
   return c.json(results);
 });
