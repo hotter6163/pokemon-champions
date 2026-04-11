@@ -179,17 +179,23 @@ function detectForm(name: string, href: string): string | null {
   if (name.includes("ヒスイ")) return "Hisui";
   if (name.includes("パルデア")) return "Paldean";
 
+  // Parenthetical form name detection: e.g. "ルガルガン(まひる)" -> "まひる"
+  const parenMatch = name.match(/\((.+?)\)$/);
+  if (parenMatch) return parenMatch[1];
+
   // URL suffix detection as fallback
   const suffixMatch = href.match(/\/n\d+([a-z]+)$/);
   if (suffixMatch) {
     const suffix = suffixMatch[1];
+    // Only map known region/mega suffixes; other suffixes use name as form
     if (suffix === "m") return "Mega";
     if (suffix === "x") return "Mega X";
     if (suffix === "y") return "Mega Y";
     if (suffix === "a") return "Alolan";
     if (suffix === "g") return "Galarian";
-    if (suffix === "h") return "Hisui";
     if (suffix === "p") return "Paldean";
+    // Unknown suffix = use the Japanese name itself as the form name
+    return name;
   }
 
   return null;
