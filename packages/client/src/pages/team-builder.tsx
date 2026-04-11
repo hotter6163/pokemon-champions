@@ -60,6 +60,7 @@ export function TeamBuilderPage() {
           weight: null,
           moves: [],
           megaForm: null,
+          megaForms: [],
         },
         moves: [null, null, null, null],
         item: null,

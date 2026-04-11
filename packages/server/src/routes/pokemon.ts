@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { db } from "../db";
 import { pokemon, pokemonMoves, moves } from "../db/schema";
-import { eq, ilike, isNull, or, and, asc, like } from "drizzle-orm";
+import { eq, ilike, isNull, isNotNull, not, or, and, asc, like } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
 export const pokemonRoutes = new Hono();
@@ -14,9 +14,15 @@ pokemonRoutes.get("/", async (c) => {
 
   const conditions: SQL[] = [];
 
-  // Default: base forms only (form IS NULL), unless a specific form filter is provided
+  // Default: base forms + regional forms (exclude Mega), unless a specific form filter is provided
   if (form === "base" || !form) {
-    conditions.push(isNull(pokemon.form));
+    const baseOrRegional = or(
+      isNull(pokemon.form),
+      and(isNotNull(pokemon.form), not(like(pokemon.form, "Mega%")))
+    );
+    if (baseOrRegional) {
+      conditions.push(baseOrRegional);
+    }
   }
 
   if (search) {
@@ -110,7 +116,7 @@ pokemonRoutes.get("/:id", async (c) => {
     abilities.push({ name: found.hiddenAbility, isHidden: true });
   }
 
-  // Lookup mega form: same nationalDexNumber, form starts with "Mega"
+  // Lookup all mega forms: same nationalDexNumber, form starts with "Mega"
   const megaForms = await db
     .select()
     .from(pokemon)
@@ -119,9 +125,9 @@ pokemonRoutes.get("/:id", async (c) => {
         eq(pokemon.nationalDexNumber, found.nationalDexNumber),
         like(pokemon.form, "Mega%")
       )
-    )
-    .limit(1);
+    );
 
+  // Keep backwards compatibility: megaForm is the first mega form (or null)
   const megaForm = megaForms.length > 0 ? megaForms[0] : null;
 
   return c.json({
@@ -129,5 +135,6 @@ pokemonRoutes.get("/:id", async (c) => {
     moves: learnableMoves,
     abilities,
     megaForm,
+    megaForms,
   });
 });

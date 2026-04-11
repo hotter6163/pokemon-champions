@@ -22,6 +22,7 @@ export interface PokemonDetail extends Pokemon {
   weight: number | null;
   moves: Move[];
   megaForm: Pokemon | null;
+  megaForms: Pokemon[];
 }
 
 export interface Move {

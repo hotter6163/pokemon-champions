@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { TypeBadge } from "./type-badge";
+import { MoveSelector } from "./move-selector";
 import {
   STAT_LABELS,
   CATEGORY_ICONS,
@@ -23,6 +24,21 @@ interface PokemonDetailPanelProps {
 
 // Stat keys in display order
 const STAT_KEYS: (keyof EffortValues)[] = ["hp", "attack", "defense", "spAttack", "spDefense", "speed"];
+
+// Palafin naive form base stats (not in DB)
+const PALAFIN_NAIVE_STATS: Record<keyof EffortValues, number> = {
+  hp: 100,
+  attack: 70,
+  defense: 72,
+  spAttack: 53,
+  spDefense: 62,
+  speed: 100,
+};
+
+// Check if a pokemon is Palafin
+function isPalafin(pokemon: Pokemon): boolean {
+  return pokemon.name === "Palafin" || (pokemon.nameJa?.includes("イルカマン") ?? false);
+}
 
 // Get base stat value from pokemon data by key
 function getBaseStat(pokemon: Pokemon, key: keyof EffortValues): number {
@@ -58,6 +74,17 @@ function formatNatureLabel(nature: Nature): string {
   return `${nature.nameJa} (${upLabel}↑ ${downLabel}↓)`;
 }
 
+// Form selection state: "normal", "mega", "megaX", "megaY", "mighty" (Palafin)
+type FormSelection = "normal" | "mega" | "megaX" | "megaY" | "mighty";
+
+// Get a display name for a mega form
+function getMegaFormLabel(form: string | null): string {
+  if (!form) return "メガシンカ";
+  if (form === "Mega X") return "メガX";
+  if (form === "Mega Y") return "メガY";
+  return "メガシンカ";
+}
+
 export function PokemonDetailPanel({
   pokemonId,
   slot,
@@ -67,7 +94,7 @@ export function PokemonDetailPanel({
   const [detail, setDetail] = useState<PokemonDetail | null>(slot.pokemon);
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(false);
-  const [megaEnabled, setMegaEnabled] = useState(false);
+  const [formSelection, setFormSelection] = useState<FormSelection>("normal");
 
   // Current nature object
   const currentNature = useMemo(() => findNatureByJa(slot.nature), [slot.nature]);
@@ -85,6 +112,7 @@ export function PokemonDetailPanel({
     if (!pokemonId) return;
 
     setLoading(true);
+    setFormSelection("normal");
     fetchPokemonDetail(pokemonId)
       .then((data) => {
         setDetail(data);
@@ -160,6 +188,58 @@ export function PokemonDetailPanel({
     [slot, totalEvs, onUpdate]
   );
 
+  // EV quick-set helpers
+  const handleEvSetZero = useCallback(
+    (statKey: keyof EffortValues) => {
+      onUpdate({
+        ...slot,
+        evs: { ...slot.evs, [statKey]: 0 },
+      });
+    },
+    [slot, onUpdate]
+  );
+
+  const handleEvDecrement = useCallback(
+    (statKey: keyof EffortValues) => {
+      const current = slot.evs[statKey];
+      if (current > 0) {
+        onUpdate({
+          ...slot,
+          evs: { ...slot.evs, [statKey]: current - 1 },
+        });
+      }
+    },
+    [slot, onUpdate]
+  );
+
+  const handleEvIncrement = useCallback(
+    (statKey: keyof EffortValues) => {
+      const current = slot.evs[statKey];
+      const otherEvTotal = totalEvs - current;
+      const maxAllowed = Math.min(MAX_SINGLE_EV, MAX_TOTAL_EVS - otherEvTotal);
+      if (current < maxAllowed) {
+        onUpdate({
+          ...slot,
+          evs: { ...slot.evs, [statKey]: current + 1 },
+        });
+      }
+    },
+    [slot, totalEvs, onUpdate]
+  );
+
+  const handleEvSetMax = useCallback(
+    (statKey: keyof EffortValues) => {
+      const current = slot.evs[statKey];
+      const otherEvTotal = totalEvs - current;
+      const maxAllowed = Math.min(MAX_SINGLE_EV, MAX_TOTAL_EVS - otherEvTotal);
+      onUpdate({
+        ...slot,
+        evs: { ...slot.evs, [statKey]: maxAllowed },
+      });
+    },
+    [slot, totalEvs, onUpdate]
+  );
+
   // Group items by category
   function groupedItems(): Record<string, Item[]> {
     const groups: Record<string, Item[]> = {};
@@ -180,12 +260,48 @@ export function PokemonDetailPanel({
   if (detail?.hiddenAbility) abilities.push({ name: detail.hiddenAbility, isHidden: true });
 
   const itemGroups = groupedItems();
-  const hasMega = detail?.megaForm != null;
+  const megaForms = detail?.megaForms ?? [];
+  const hasMega = megaForms.length > 0;
+  const hasPalafinForms = detail ? isPalafin(detail) : false;
+
+  // Determine active alt-form stats (for mega / Palafin mighty display)
+  const getActiveAltForm = (): Pokemon | null => {
+    if (formSelection === "mighty" && hasPalafinForms && detail) {
+      // Return the DB entry which has mighty stats
+      return detail;
+    }
+    if (formSelection === "mega" && megaForms.length === 1) {
+      return megaForms[0];
+    }
+    if (formSelection === "megaX") {
+      return megaForms.find((f) => f.form === "Mega X") ?? null;
+    }
+    if (formSelection === "megaY") {
+      return megaForms.find((f) => f.form === "Mega Y") ?? null;
+    }
+    return null;
+  };
+
+  // For Palafin, base stats are the naive form (hardcoded)
+  const getDisplayBaseStat = (key: keyof EffortValues): number => {
+    if (hasPalafinForms && detail) {
+      // The DB stores Mighty stats; show Naive as the "base" form
+      return PALAFIN_NAIVE_STATS[key];
+    }
+    if (detail) return getBaseStat(detail, key);
+    return 0;
+  };
 
   // Base stats total
   const totalBaseStats = detail
-    ? detail.hp + detail.attack + detail.defense + detail.spAttack + detail.spDefense + detail.speed
+    ? (hasPalafinForms
+        ? PALAFIN_NAIVE_STATS.hp + PALAFIN_NAIVE_STATS.attack + PALAFIN_NAIVE_STATS.defense +
+          PALAFIN_NAIVE_STATS.spAttack + PALAFIN_NAIVE_STATS.spDefense + PALAFIN_NAIVE_STATS.speed
+        : detail.hp + detail.attack + detail.defense + detail.spAttack + detail.spDefense + detail.speed)
     : 0;
+
+  const activeAltForm = getActiveAltForm();
+  const showAltStats = activeAltForm != null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
@@ -236,7 +352,7 @@ export function PokemonDetailPanel({
 
             {/* Two-column layout */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-0 md:gap-0">
-              {/* Left column: Nature, Mega, Stats */}
+              {/* Left column: Nature, Mega/Form toggle, Stats */}
               <div className="p-6 space-y-5 border-r border-slate-700">
                 {/* Nature selector */}
                 <div>
@@ -254,18 +370,84 @@ export function PokemonDetailPanel({
                   </select>
                 </div>
 
-                {/* Mega Evolution toggle */}
-                {hasMega && (
+                {/* Palafin form toggle */}
+                {hasPalafinForms && (
                   <div className="bg-slate-900 rounded-lg p-3">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={megaEnabled}
-                        onChange={(e) => setMegaEnabled(e.target.checked)}
-                        className="w-4 h-4 text-purple-500 bg-slate-700 border-slate-600 rounded focus:ring-purple-500 focus:ring-offset-0"
-                      />
-                      <span className="text-sm font-bold text-purple-300">メガシンカ</span>
-                    </label>
+                    <span className="text-sm font-bold text-cyan-300 block mb-2">フォルムチェンジ</span>
+                    <div className="space-y-1.5">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="palafinForm"
+                          checked={formSelection === "normal"}
+                          onChange={() => setFormSelection("normal")}
+                          className="w-4 h-4 text-cyan-500 bg-slate-700 border-slate-600 focus:ring-cyan-500 focus:ring-offset-0"
+                        />
+                        <span className="text-sm text-slate-200">ナイーブフォーム</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="palafinForm"
+                          checked={formSelection === "mighty"}
+                          onChange={() => setFormSelection("mighty")}
+                          className="w-4 h-4 text-cyan-500 bg-slate-700 border-slate-600 focus:ring-cyan-500 focus:ring-offset-0"
+                        />
+                        <span className="text-sm text-slate-200">マイティフォーム</span>
+                      </label>
+                    </div>
+                  </div>
+                )}
+
+                {/* Mega Evolution toggle */}
+                {hasMega && !hasPalafinForms && (
+                  <div className="bg-slate-900 rounded-lg p-3">
+                    {megaForms.length === 1 ? (
+                      // Single mega form: checkbox
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={formSelection === "mega"}
+                          onChange={(e) => setFormSelection(e.target.checked ? "mega" : "normal")}
+                          className="w-4 h-4 text-purple-500 bg-slate-700 border-slate-600 rounded focus:ring-purple-500 focus:ring-offset-0"
+                        />
+                        <span className="text-sm font-bold text-purple-300">メガシンカ</span>
+                      </label>
+                    ) : (
+                      // Multiple mega forms: radio buttons
+                      <>
+                        <span className="text-sm font-bold text-purple-300 block mb-2">メガシンカ</span>
+                        <div className="space-y-1.5">
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="radio"
+                              name="megaForm"
+                              checked={formSelection === "normal"}
+                              onChange={() => setFormSelection("normal")}
+                              className="w-4 h-4 text-purple-500 bg-slate-700 border-slate-600 focus:ring-purple-500 focus:ring-offset-0"
+                            />
+                            <span className="text-sm text-slate-200">通常</span>
+                          </label>
+                          {megaForms.map((mf) => {
+                            const formKey: FormSelection = mf.form === "Mega X" ? "megaX" : mf.form === "Mega Y" ? "megaY" : "mega";
+                            return (
+                              <label key={mf.id} className="flex items-center gap-2 cursor-pointer">
+                                <input
+                                  type="radio"
+                                  name="megaForm"
+                                  checked={formSelection === formKey}
+                                  onChange={() => setFormSelection(formKey)}
+                                  className="w-4 h-4 text-purple-500 bg-slate-700 border-slate-600 focus:ring-purple-500 focus:ring-offset-0"
+                                />
+                                <span className="text-sm text-slate-200">
+                                  {getMegaFormLabel(mf.form)}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
 
@@ -273,7 +455,10 @@ export function PokemonDetailPanel({
                 <div className="bg-slate-900 rounded-lg p-4">
                   <h4 className="text-sm font-bold text-slate-300 mb-3">
                     種族値 / 能力値
-                    <span className="ml-2 text-xs font-normal text-slate-500">合計: {totalBaseStats}</span>
+                    <span className="ml-2 text-xs font-normal text-slate-500">
+                      合計: {totalBaseStats}
+                      {hasPalafinForms && " (ナイーブ)"}
+                    </span>
                   </h4>
 
                   {/* Table header */}
@@ -287,7 +472,7 @@ export function PokemonDetailPanel({
                   {/* Stat rows */}
                   <div className="space-y-1.5">
                     {STAT_KEYS.map((key) => {
-                      const baseStat = getBaseStat(detail, key);
+                      const baseStat = getDisplayBaseStat(key);
                       const ev = slot.evs[key];
                       const actualStat = calcActualStat(key, baseStat, ev, currentNature);
                       const isUp = currentNature.up === key;
@@ -306,15 +491,32 @@ export function PokemonDetailPanel({
                                 isUp ? "text-red-400" : isDown ? "text-blue-400" : "text-slate-400"
                               }`}
                             >
-                              {isUp && "↑"}
-                              {isDown && "↓"}
+                              {isUp && "\u2191"}
+                              {isDown && "\u2193"}
                               {STAT_LABELS[key] ?? key}
                             </span>
                           </div>
                           <div className="text-center text-sm text-slate-200 font-mono">
                             {baseStat}
                           </div>
-                          <div className="flex justify-center">
+                          <div className="flex justify-center items-center gap-1">
+                            {/* EV quick buttons and input */}
+                            <button
+                              type="button"
+                              onClick={() => handleEvSetZero(key)}
+                              className="w-5 h-5 rounded bg-slate-700 hover:bg-slate-600 text-xs text-slate-400 hover:text-slate-200 flex items-center justify-center transition-colors shrink-0"
+                              title="0にセット"
+                            >
+                              0
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleEvDecrement(key)}
+                              className="w-5 h-5 rounded bg-slate-700 hover:bg-slate-600 text-xs text-slate-400 hover:text-slate-200 flex items-center justify-center transition-colors shrink-0"
+                              title="-1"
+                            >
+                              -
+                            </button>
                             <input
                               type="number"
                               min={0}
@@ -322,8 +524,24 @@ export function PokemonDetailPanel({
                               step={1}
                               value={ev}
                               onChange={(e) => handleEvChange(key, parseInt(e.target.value, 10) || 0)}
-                              className="w-14 px-1.5 py-1 bg-slate-800 border border-slate-600 rounded text-sm text-slate-200 text-center focus:outline-none focus:ring-2 focus:ring-blue-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              className="w-10 px-1 py-0.5 bg-slate-800 border border-slate-600 rounded text-xs text-slate-200 text-center focus:outline-none focus:ring-2 focus:ring-blue-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             />
+                            <button
+                              type="button"
+                              onClick={() => handleEvIncrement(key)}
+                              className="w-5 h-5 rounded bg-slate-700 hover:bg-slate-600 text-xs text-slate-400 hover:text-slate-200 flex items-center justify-center transition-colors shrink-0"
+                              title="+1"
+                            >
+                              +
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleEvSetMax(key)}
+                              className="w-5 h-5 rounded bg-slate-700 hover:bg-slate-600 text-xs text-slate-400 hover:text-slate-200 flex items-center justify-center transition-colors shrink-0"
+                              title="最大にセット"
+                            >
+                              {MAX_SINGLE_EV}
+                            </button>
                           </div>
                           <div className="text-center">
                             <span
@@ -353,29 +571,37 @@ export function PokemonDetailPanel({
                   </div>
                 </div>
 
-                {/* Mega form stats comparison */}
-                {megaEnabled && detail.megaForm && (
+                {/* Alt form (Mega / Palafin Mighty) stats comparison */}
+                {showAltStats && (
                   <div className="bg-slate-900 rounded-lg p-4">
-                    <h4 className="text-sm font-bold text-purple-300 mb-1">メガシンカ後</h4>
-                    {/* Show mega type and ability differences */}
-                    <div className="flex gap-1.5 mb-3">
-                      <TypeBadge type={detail.megaForm.type1} size="md" />
-                      {detail.megaForm.type2 && <TypeBadge type={detail.megaForm.type2} size="md" />}
-                    </div>
+                    <h4 className="text-sm font-bold text-purple-300 mb-1">
+                      {hasPalafinForms ? "マイティフォーム" : getMegaFormLabel(activeAltForm.form)}
+                    </h4>
 
-                    {/* Mega stats table header */}
+                    {/* Show type differences for mega forms */}
+                    {!hasPalafinForms && (
+                      <div className="flex gap-1.5 mb-3">
+                        <TypeBadge type={activeAltForm.type1} size="md" />
+                        {activeAltForm.type2 && <TypeBadge type={activeAltForm.type2} size="md" />}
+                      </div>
+                    )}
+
+                    {/* Alt form stats table header */}
                     <div className="grid grid-cols-[auto_1fr_1fr] gap-x-3 gap-y-1 items-center text-xs text-slate-500 mb-2">
                       <div className="w-10"></div>
                       <div className="text-center">種族値</div>
                       <div className="text-center">実数値</div>
                     </div>
 
-                    {/* Mega stat rows */}
+                    {/* Alt form stat rows */}
                     <div className="space-y-1.5">
                       {STAT_KEYS.map((key) => {
-                        const megaBase = getBaseStat(detail.megaForm!, key);
+                        // For Palafin, alt form stats come from the DB entry directly
+                        const altBase = hasPalafinForms
+                          ? getBaseStat(detail, key)
+                          : getBaseStat(activeAltForm, key);
                         const ev = slot.evs[key];
-                        const megaActual = calcActualStat(key, megaBase, ev, currentNature);
+                        const altActual = calcActualStat(key, altBase, ev, currentNature);
                         const isUp = currentNature.up === key;
                         const isDown = currentNature.down === key;
 
@@ -394,7 +620,7 @@ export function PokemonDetailPanel({
                               </span>
                             </div>
                             <div className="text-center text-sm text-slate-200 font-mono">
-                              {megaBase}
+                              {altBase}
                             </div>
                             <div className="text-center">
                               <span
@@ -402,7 +628,7 @@ export function PokemonDetailPanel({
                                   isUp ? "text-red-400" : isDown ? "text-blue-400" : "text-slate-100"
                                 }`}
                               >
-                                {megaActual}
+                                {altActual}
                               </span>
                             </div>
                           </div>
@@ -446,33 +672,20 @@ export function PokemonDetailPanel({
                   </div>
                 </div>
 
-                {/* Move selector */}
+                {/* Move selector - using custom MoveSelector component */}
                 <div className="bg-slate-900 rounded-lg p-4">
                   <h4 className="text-sm font-bold text-slate-300 mb-3">技</h4>
                   <div className="space-y-2">
                     {[0, 1, 2, 3].map((i) => {
                       const selectedMove = slot.moves[i];
                       return (
-                        <div key={i}>
-                          <label className="text-xs text-slate-500 mb-1 block">
-                            技{i + 1}
-                          </label>
-                          <select
-                            value={selectedMove?.id?.toString() ?? ""}
-                            onChange={(e) => handleMoveChange(i, e.target.value)}
-                            className="w-full px-3 py-2 bg-slate-800 border border-slate-600 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                          >
-                            <option value="">-- 選択してください --</option>
-                            {(detail.moves ?? []).map((m) => (
-                              <option key={m.id} value={m.id.toString()}>
-                                {m.nameJa ?? m.name}{" "}
-                                ({TYPE_NAMES_JA[m.type] ?? m.type} /{" "}
-                                {CATEGORY_ICONS[m.category] ?? ""}{m.category}
-                                {m.power ? ` / 威力${m.power}` : ""})
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                        <MoveSelector
+                          key={i}
+                          moves={detail.moves ?? []}
+                          selectedMove={selectedMove}
+                          onSelect={(moveId) => handleMoveChange(i, moveId)}
+                          label={`技${i + 1}`}
+                        />
                       );
                     })}
                   </div>
