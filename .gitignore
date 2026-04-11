@@ -24,6 +24,9 @@ dist
 # vite
 .vite
 
+# turbo
+.turbo
+
 # misc
 .DS_Store
 *.pem

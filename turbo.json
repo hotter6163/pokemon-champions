@@ -1,0 +1,15 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    }
+  },
+  "ui": "stream",
+  "globalPassThroughEnv": ["OBS_WS_URL", "OBS_WS_PASSWORD", "OBS_SOURCE_NAME"]
+}
