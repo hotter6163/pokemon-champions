@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { types, typeEffectiveness } from "../src/db/schema";
+import { types, typeEffectiveness } from "../packages/server/src/db/schema";
 
 const connectionString =
   process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5433/pokemon_champions";

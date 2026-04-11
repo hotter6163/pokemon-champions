@@ -13,7 +13,7 @@ import { chromium, type Page } from "playwright";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { sql, eq, and, isNull } from "drizzle-orm";
-import { pokemon, moves, pokemonMoves } from "../src/db/schema";
+import { pokemon, moves, pokemonMoves } from "../packages/server/src/db/schema";
 
 const connectionString =
   process.env.DATABASE_URL ??

@@ -5,7 +5,7 @@
 import { chromium } from "playwright";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { pokemon, moves, pokemonMoves } from "../src/db/schema";
+import { pokemon, moves, pokemonMoves } from "../packages/server/src/db/schema";
 import { eq, and, isNull } from "drizzle-orm";
 
 const connectionString =

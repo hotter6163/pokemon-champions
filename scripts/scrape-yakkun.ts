@@ -12,7 +12,7 @@
 import { chromium, type Page } from "playwright";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { pokemon, moves, pokemonMoves, items } from "../src/db/schema";
+import { pokemon, moves, pokemonMoves, items } from "../packages/server/src/db/schema";
 import { eq, and, isNull } from "drizzle-orm";
 
 const connectionString =

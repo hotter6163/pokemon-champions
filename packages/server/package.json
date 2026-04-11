@@ -1,0 +1,20 @@
+{
+  "name": "@pokemon-champions/server",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/index.ts"
+  },
+  "dependencies": {
+    "hono": "^4",
+    "@hono/node-server": "^1",
+    "drizzle-orm": "^0.45",
+    "postgres": "^3",
+    "@pokemon-champions/shared": "*"
+  },
+  "devDependencies": {
+    "tsx": "^4",
+    "typescript": "^5",
+    "@types/node": "^20"
+  }
+}

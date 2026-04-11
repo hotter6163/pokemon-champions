@@ -1,7 +1,7 @@
 import * as cheerio from "cheerio";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { items } from "../src/db/schema";
+import { items } from "../packages/server/src/db/schema";
 
 const connectionString =
   process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5433/pokemon_champions";
