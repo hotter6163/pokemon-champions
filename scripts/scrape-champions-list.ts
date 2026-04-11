@@ -138,9 +138,12 @@ const DETAIL_SCRIPT = `
   });
   r.stats = stats;
 
-  // Moves
+  // Moves - only before the "past_move" separator (没収された技)
   var moves = [];
+  var pastMoveEl = document.getElementById("past_move");
   document.querySelectorAll("tr.move_main_row").forEach(function(mainRow) {
+    // Skip moves that come after the past_move separator
+    if (pastMoveEl && (pastMoveEl.compareDocumentPosition(mainRow) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
     var nameEl = mainRow.querySelector(".move_name a");
     var name = nameEl ? nameEl.textContent.trim() : "";
     if (!name) return;
