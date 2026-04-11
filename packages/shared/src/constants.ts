@@ -61,3 +61,45 @@ export const STAT_LABELS: Record<string, string> = {
   spDefense: "特防",
   speed: "素早",
 };
+
+// Nature definitions
+export interface Nature {
+  name: string;
+  nameJa: string;
+  up: string | null;
+  down: string | null;
+}
+
+export const NATURES: Nature[] = [
+  { name: "Hardy", nameJa: "がんばりや", up: null, down: null },
+  { name: "Lonely", nameJa: "さみしがり", up: "attack", down: "defense" },
+  { name: "Brave", nameJa: "ゆうかん", up: "attack", down: "speed" },
+  { name: "Adamant", nameJa: "いじっぱり", up: "attack", down: "spAttack" },
+  { name: "Naughty", nameJa: "やんちゃ", up: "attack", down: "spDefense" },
+  { name: "Bold", nameJa: "ずぶとい", up: "defense", down: "attack" },
+  { name: "Docile", nameJa: "すなお", up: null, down: null },
+  { name: "Relaxed", nameJa: "のんき", up: "defense", down: "speed" },
+  { name: "Impish", nameJa: "わんぱく", up: "defense", down: "spAttack" },
+  { name: "Lax", nameJa: "のうてんき", up: "defense", down: "spDefense" },
+  { name: "Timid", nameJa: "おくびょう", up: "speed", down: "attack" },
+  { name: "Hasty", nameJa: "せっかち", up: "speed", down: "defense" },
+  { name: "Serious", nameJa: "まじめ", up: null, down: null },
+  { name: "Jolly", nameJa: "ようき", up: "speed", down: "spAttack" },
+  { name: "Naive", nameJa: "むじゃき", up: "speed", down: "spDefense" },
+  { name: "Modest", nameJa: "ひかえめ", up: "spAttack", down: "attack" },
+  { name: "Mild", nameJa: "おっとり", up: "spAttack", down: "defense" },
+  { name: "Quiet", nameJa: "れいせい", up: "spAttack", down: "speed" },
+  { name: "Bashful", nameJa: "てれや", up: null, down: null },
+  { name: "Rash", nameJa: "うっかりや", up: "spAttack", down: "spDefense" },
+  { name: "Calm", nameJa: "おだやか", up: "spDefense", down: "attack" },
+  { name: "Gentle", nameJa: "おとなしい", up: "spDefense", down: "defense" },
+  { name: "Sassy", nameJa: "なまいき", up: "spDefense", down: "speed" },
+  { name: "Careful", nameJa: "しんちょう", up: "spDefense", down: "spAttack" },
+  { name: "Quirky", nameJa: "きまぐれ", up: null, down: null },
+];
+
+import type { EffortValues } from "./types";
+
+export const DEFAULT_EVS: EffortValues = { hp: 0, attack: 0, defense: 0, spAttack: 0, spDefense: 0, speed: 0 };
+export const MAX_TOTAL_EVS = 66;
+export const MAX_SINGLE_EV = 32;

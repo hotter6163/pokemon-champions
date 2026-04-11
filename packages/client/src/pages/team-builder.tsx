@@ -5,6 +5,7 @@ import { PokemonDetailPanel } from "@/components/pokemon-detail-panel";
 import { TeamAnalysis } from "@/components/team-analysis";
 import { useTeamStore } from "@/stores/team-store";
 import { useUIStore } from "@/stores/ui-store";
+import { DEFAULT_EVS } from "@pokemon-champions/shared";
 import type { Pokemon, TeamSlotData } from "@pokemon-champions/shared";
 
 export function TeamBuilderPage() {
@@ -63,6 +64,8 @@ export function TeamBuilderPage() {
         moves: [null, null, null, null],
         item: null,
         ability: null,
+        evs: { ...DEFAULT_EVS },
+        nature: "まじめ",
       });
       closeSelectModal();
       // Open detail panel for the newly selected pokemon

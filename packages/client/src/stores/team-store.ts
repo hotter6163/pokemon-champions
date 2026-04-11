@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { DEFAULT_EVS } from "@pokemon-champions/shared";
 import type { TeamSlotData } from "@pokemon-champions/shared";
 
 // Create an empty team slot
@@ -9,6 +10,8 @@ function emptySlot(): TeamSlotData {
     moves: [null, null, null, null],
     item: null,
     ability: null,
+    evs: { ...DEFAULT_EVS },
+    nature: "まじめ",
   };
 }
 

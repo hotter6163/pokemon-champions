@@ -12,6 +12,7 @@ import {
   revertPartyVersion,
 } from "@/lib/api";
 import type { PartyWithVersion, PartyVersion } from "@/lib/api";
+import { DEFAULT_EVS } from "@pokemon-champions/shared";
 import type { Pokemon, TeamSlotData } from "@pokemon-champions/shared";
 
 export function PartyDetailPage() {
@@ -152,6 +153,8 @@ export function PartyDetailPage() {
         moves: [null, null, null, null],
         item: null,
         ability: null,
+        evs: { ...DEFAULT_EVS },
+        nature: "まじめ",
       });
       closeSelectModal();
       openDetail(pokemon.id, activeSlotIndex);

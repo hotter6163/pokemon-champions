@@ -43,9 +43,20 @@ export interface Item {
   effect: string | null;
 }
 
+export interface EffortValues {
+  hp: number;
+  attack: number;
+  defense: number;
+  spAttack: number;
+  spDefense: number;
+  speed: number;
+}
+
 export interface TeamSlotData {
   pokemon: PokemonDetail | null;
   moves: (Move | null)[]; // 4 slots
   item: Item | null;
   ability: string | null;
+  evs: EffortValues;
+  nature: string; // Nature name in Japanese
 }
