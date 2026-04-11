@@ -11,15 +11,6 @@ import type {
 // the server-side schema is finalized.
 // -------------------------------------------------------
 
-export interface Party {
-  id: number;
-  name: string;
-  createdAt: string;
-  updatedAt: string;
-  latestVersion: number;
-  snapshot: TeamSlotData[];
-}
-
 export interface PartyVersion {
   id: number;
   partyId: number;
@@ -29,8 +20,20 @@ export interface PartyVersion {
   createdAt: string;
 }
 
-export interface PartyWithVersion extends Party {
-  versions: PartyVersion[];
+export interface PartyWithVersion {
+  id: number;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  currentVersion: PartyVersion;
+  snapshot: TeamSlotData[]; // Derived from currentVersion.snapshot
+}
+
+export interface Party {
+  id: number;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface DamageInput {
@@ -129,7 +132,12 @@ export async function createParty(
 }
 
 export async function fetchParty(id: number): Promise<PartyWithVersion> {
-  return request<PartyWithVersion>(`/api/parties/${id}`);
+  const raw = await request<{ id: number; name: string; createdAt: string; updatedAt: string; currentVersion: PartyVersion }>(`/api/parties/${id}`);
+  return {
+    ...raw,
+    currentVersion: raw.currentVersion,
+    snapshot: raw.currentVersion?.snapshot ?? [],
+  };
 }
 
 export async function savePartyVersion(
@@ -137,15 +145,15 @@ export async function savePartyVersion(
   snapshot: TeamSlotData[],
   message?: string
 ): Promise<void> {
-  await request<unknown>(`/api/parties/${id}/versions`, {
-    method: "POST",
+  await request<unknown>(`/api/parties/${id}`, {
+    method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ snapshot, message }),
   });
 }
 
 export async function fetchPartyHistory(id: number): Promise<PartyVersion[]> {
-  return request<PartyVersion[]>(`/api/parties/${id}/versions`);
+  return request<PartyVersion[]>(`/api/parties/${id}/history`);
 }
 
 export async function fetchPartyVersion(
@@ -159,7 +167,7 @@ export async function revertPartyVersion(
   id: number,
   vn: number
 ): Promise<void> {
-  await request<unknown>(`/api/parties/${id}/versions/${vn}/revert`, {
+  await request<unknown>(`/api/parties/${id}/revert/${vn}`, {
     method: "POST",
   });
 }
